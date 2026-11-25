@@ -2400,6 +2400,7 @@ dependencies = [
  "ignore",
  "indexmap 2.15.0",
  "ipnet",
+ "k8s-openapi",
  "landlock",
  "libc",
  "miette",
