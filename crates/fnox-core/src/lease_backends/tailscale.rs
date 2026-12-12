@@ -325,6 +325,10 @@ impl LeaseBackend for TailscaleBackend {
         Duration::from_secs(MAX_DURATION_SECS)
     }
 
+    fn issuing_url(&self) -> Option<String> {
+        Some(self.keys_url())
+    }
+
     /// A single-use key is spent by the first device that registers with it, so
     /// handing the cached key to a later command would give it a dead key.
     fn cacheable(&self) -> bool {

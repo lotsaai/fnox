@@ -497,4 +497,8 @@ impl LeaseBackend for CloudflareBackend {
         // Cloudflare doesn't enforce a hard max, but 24h is a reasonable default
         Duration::from_secs(24 * 3600)
     }
+
+    fn issuing_url(&self) -> Option<String> {
+        Some(self.tokens_path())
+    }
 }

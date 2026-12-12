@@ -51,6 +51,14 @@ impl GcpIamBackend {
             env_var,
         }
     }
+
+    #[cfg(feature = "gcp")]
+    fn generate_access_token_url(&self) -> String {
+        format!(
+            "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{}:generateAccessToken",
+            self.service_account_email
+        )
+    }
 }
 
 #[cfg(feature = "gcp")]
@@ -90,10 +98,7 @@ impl LeaseBackend for GcpIamBackend {
 
         let bearer = token.as_str();
         let lifetime = format!("{}s", duration.as_secs());
-        let url = format!(
-            "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{}:generateAccessToken",
-            self.service_account_email
-        );
+        let url = self.generate_access_token_url();
 
         let body = serde_json::json!({
             "scope": self.scopes,
@@ -186,5 +191,9 @@ impl LeaseBackend for GcpIamBackend {
     fn max_lease_duration(&self) -> Duration {
         // GCP default max is 1 hour (3600s); can be extended to 12h with org policy
         Duration::from_secs(3600)
+    }
+
+    fn issuing_url(&self) -> Option<String> {
+        Some(self.generate_access_token_url())
     }
 }
