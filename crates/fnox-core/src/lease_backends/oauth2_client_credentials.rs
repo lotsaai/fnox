@@ -279,6 +279,10 @@ impl LeaseBackend for Oauth2ClientCredentialsBackend {
     fn max_lease_duration(&self) -> Duration {
         Duration::from_secs(MAX_DURATION_SECS)
     }
+
+    fn issuing_url(&self) -> Option<String> {
+        Some(self.token_url.clone())
+    }
 }
 
 #[cfg(test)]

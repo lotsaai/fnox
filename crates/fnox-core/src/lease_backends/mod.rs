@@ -58,6 +58,13 @@ pub trait LeaseBackend: Send + Sync {
     /// Maximum allowed lease duration
     fn max_lease_duration(&self) -> Duration;
 
+    /// The URL a client calls to obtain this lease's credential itself, when
+    /// the backend issues it from one endpoint. A proxy holding the lease
+    /// recognises a client's request for what the lease gives by this URL.
+    fn issuing_url(&self) -> Option<String> {
+        None
+    }
+
     /// Whether a lease's credentials may be cached and handed to later
     /// commands. Backends whose credentials are consumed by their first use
     /// (such as a single-use auth key) return false, so every command gets a
@@ -969,5 +976,49 @@ mod tests {
         let fixtures = fixtures();
         let command = fixtures.last().unwrap();
         assert!(command.produced_env_vars().is_empty());
+    }
+
+    #[test]
+    fn issuing_url_names_the_endpoint_each_backend_calls() {
+        let cases = [
+            (
+                "type = \"github-app\"\napp_id = \"1\"\ninstallation_id = \"2\"",
+                Some("https://api.github.com/app/installations/2/access_tokens"),
+            ),
+            (
+                "type = \"github-app\"\napp_id = \"1\"\ninstallation_id = \"2\"\napi_base = \"https://ghe.example.com/api/v3\"",
+                Some("https://ghe.example.com/api/v3/app/installations/2/access_tokens"),
+            ),
+            (
+                "type = \"github-oauth\"\nclient_id = \"cid\"",
+                Some("https://github.com/login/oauth/access_token"),
+            ),
+            (
+                "type = \"gitlab\"\nproject = \"group/app\"",
+                Some("https://gitlab.com/api/v4/projects/group%2Fapp/access_tokens"),
+            ),
+            (
+                "type = \"tailscale\"",
+                Some("https://api.tailscale.com/api/v2/tailnet/-/keys"),
+            ),
+            (
+                "type = \"cloudflare\"",
+                Some("https://api.cloudflare.com/client/v4/user/tokens"),
+            ),
+            (
+                "type = \"oauth2-client-credentials\"\ntoken_url = \"https://idp.example.com/token\"\nclient_id = \"cid\"",
+                Some("https://idp.example.com/token"),
+            ),
+            (
+                "type = \"vault\"\naddress = \"https://vault.example.com/\"\ntoken = \"t\"\nsecret_path = \"aws/creds/r\"\n[env_map]\naccess_key = \"AK\"",
+                Some("https://vault.example.com/v1/aws/creds/r"),
+            ),
+            ("type = \"command\"\ncreate_command = \"true\"", None),
+        ];
+        for (toml, expected) in cases {
+            let config: LeaseBackendConfig = toml_edit::de::from_str(toml).unwrap();
+            let backend = config.create_backend().unwrap();
+            assert_eq!(backend.issuing_url().as_deref(), expected, "{toml}");
+        }
     }
 }

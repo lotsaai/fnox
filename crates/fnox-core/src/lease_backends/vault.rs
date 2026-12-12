@@ -142,6 +142,14 @@ impl VaultBackend {
         self.send_ttl.then(|| format!("{}s", duration.as_secs()))
     }
 
+    fn secret_url(&self) -> String {
+        format!(
+            "{}/v1/{}",
+            self.address.trim_end_matches('/'),
+            self.secret_path
+        )
+    }
+
     fn credential_command_context(&self) -> serde_json::Value {
         json!({
             "address": self.address,
@@ -209,11 +217,7 @@ impl VaultBackend {
 #[async_trait]
 impl LeaseBackend for VaultBackend {
     async fn create_lease(&self, duration: Duration, _label: &str) -> Result<Lease> {
-        let url = format!(
-            "{}/v1/{}",
-            self.address.trim_end_matches('/'),
-            self.secret_path
-        );
+        let url = self.secret_url();
 
         let client = crate::http::http_client();
         let ttl_value = self.ttl_value(duration);
@@ -416,6 +420,10 @@ impl LeaseBackend for VaultBackend {
 
     fn max_lease_duration(&self) -> Duration {
         Duration::from_secs(24 * 3600)
+    }
+
+    fn issuing_url(&self) -> Option<String> {
+        Some(self.secret_url())
     }
 }
 

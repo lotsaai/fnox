@@ -169,10 +169,14 @@ impl GitHubOauthBackend {
             .unwrap_or_else(|| self.auth_base.trim_end_matches('/'))
     }
 
+    fn access_token_url(&self) -> String {
+        format!("{}/access_token", self.auth_base.trim_end_matches('/'))
+    }
+
     async fn poll_access_token(&self, device: &DeviceCodeResponse) -> Result<TokenResponse> {
         let deadline = chrono::Utc::now() + chrono::Duration::seconds(device.expires_in as i64);
         let mut interval = device.interval.max(1);
-        let url = format!("{}/access_token", self.auth_base.trim_end_matches('/'));
+        let url = self.access_token_url();
 
         loop {
             if chrono::Utc::now() >= deadline {
@@ -232,7 +236,7 @@ impl GitHubOauthBackend {
             return Ok(None);
         }
 
-        let url = format!("{}/access_token", self.auth_base.trim_end_matches('/'));
+        let url = self.access_token_url();
         let response = crate::http::http_client()
             .post(url)
             .header("Accept", "application/json")
@@ -372,6 +376,10 @@ impl LeaseBackend for GitHubOauthBackend {
 
     fn max_lease_duration(&self) -> Duration {
         Duration::from_secs(DEFAULT_TOKEN_SECS as u64)
+    }
+
+    fn issuing_url(&self) -> Option<String> {
+        Some(self.access_token_url())
     }
 }
 

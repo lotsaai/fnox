@@ -75,6 +75,14 @@ impl GitHubAppBackend {
         self.api_base.as_deref().unwrap_or(API_BASE)
     }
 
+    fn access_tokens_url(&self) -> String {
+        format!(
+            "{}/app/installations/{}/access_tokens",
+            self.api_base(),
+            self.installation_id
+        )
+    }
+
     fn load_private_key(&self) -> Result<String> {
         // Prefer env var
         if let Ok(key) = std::env::var("FNOX_GITHUB_APP_PRIVATE_KEY") {
@@ -165,7 +173,6 @@ impl LeaseBackend for GitHubAppBackend {
     async fn create_lease(&self, _duration: Duration, _label: &str) -> Result<Lease> {
         let pem_key = self.load_private_key()?;
         let jwt = self.generate_jwt(&pem_key)?;
-        let api_base = self.api_base();
 
         let mut body = serde_json::Map::new();
         if let Some(ref permissions) = self.permissions {
@@ -182,10 +189,7 @@ impl LeaseBackend for GitHubAppBackend {
         }
 
         let client = crate::http::http_client();
-        let url = format!(
-            "{api_base}/app/installations/{}/access_tokens",
-            self.installation_id
-        );
+        let url = self.access_tokens_url();
 
         let response = client
             .post(&url)
@@ -340,6 +344,10 @@ impl LeaseBackend for GitHubAppBackend {
 
     fn max_lease_duration(&self) -> Duration {
         Duration::from_secs(MAX_DURATION_SECS)
+    }
+
+    fn issuing_url(&self) -> Option<String> {
+        Some(self.access_tokens_url())
     }
 }
 
