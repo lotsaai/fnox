@@ -792,7 +792,7 @@ pub enum FnoxError {
     #[diagnostic(code(fnox::yaml::error))]
     Yaml {
         #[source]
-        source: serde_yaml::Error,
+        source: serde_norway::Error,
     },
 
     #[error("TOML serialization error")]
@@ -810,8 +810,8 @@ impl From<serde_json::Error> for FnoxError {
     }
 }
 
-impl From<serde_yaml::Error> for FnoxError {
-    fn from(source: serde_yaml::Error) -> Self {
+impl From<serde_norway::Error> for FnoxError {
+    fn from(source: serde_norway::Error) -> Self {
         FnoxError::Yaml { source }
     }
 }

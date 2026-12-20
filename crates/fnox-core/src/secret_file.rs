@@ -288,9 +288,9 @@ fn parse_json<T: DeserializeOwned>(input: &str, source_name: &str) -> Result<T> 
 }
 
 fn parse_yaml<T: DeserializeOwned>(input: &str, source_name: &str) -> Result<T> {
-    serde_yaml::from_str(input).map_err(|e| {
+    serde_norway::from_str(input).map_err(|e| {
         if let Some(loc) = e.location() {
-            // serde_yaml reports the byte index of the error
+            // serde_norway reports the byte index of the error
             let offset = loc.index().min(input.len());
             FnoxError::ImportParseErrorWithSource {
                 format: "YAML".to_string(),

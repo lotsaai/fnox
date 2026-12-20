@@ -282,7 +282,7 @@ impl ExportCommand {
     }
 
     fn export_as_yaml(&self, data: &ExportData) -> Result<String> {
-        Ok(serde_yaml::to_string(data)?)
+        Ok(serde_norway::to_string(data)?)
     }
 
     fn export_as_toml(&self, data: &ExportData) -> Result<String> {
